@@ -1,18 +1,45 @@
 # Hostsfile generator daemon
 This tool is designed to support updating hostsfiles in a Kubernetes-hosted Pihole deployment.
-The applications runs continuously, and monitors Kuberetes Services and Ingresses and pushes new hostsfiles to Pihole containers.
-It allows for local network DNS to remain up-to-date, even when new services as being added constantly.
+The application runs continuously and monitors Kubernetes Services, Ingresses, and Gateway API `HTTPRoute` resources, pushing new hostsfiles to Pihole containers.
 
-Although this is called a daemon, it's really just a foreground app to run as a sidecar.
-I'm not really sure what to call a complete anciliary application like this.
+## Monitored Resources
+
+- **Services**: Syncs service names to their cluster IP (if matching search domain).
+- **Ingresses**: Syncs ingress hosts to the provided `--ingress-ip`. Supports `networking.k8s.io/v1` and `extensions/v1beta1`.
+- **HTTPRoutes**: Syncs Gateway API `HTTPRoute` hostnames to the provided `--ingress-ip`.
 
 ## Usage:
 
-    hostsfile-daemon --ingress-ip 192.168.200.128 --search-domain internal.aleemhaji.com
+    hostsfile-daemon --ingress-ip 192.168.200.128 --search-domain internal.aleemhaji.com [--gateway my-gateway]
 
-Does require some values to be given as env vars in the event the application is being run outside a Kubernetes pod.
+### Flags
+
+- `--ingress-ip`: (Required) IP address of the NGINX Ingress Controller or Gateway.
+- `--search-domain`: (Required) Search domain to append to bare hostnames.
+- `--gateway`: (Optional) If provided, only `HTTPRoute` resources referencing this Gateway (format: `name` or `namespace/name`) will be processed.
+
+### Environment Variables
+
+Required if running outside a Kubernetes pod:
 
     export SERVER_IP=<Kubernetes API Server Hostname>
     export SERVICE_ACCOUNT_TOKEN=<Secret>
     export PIHOLE_POD_NAME=<Some pod name>
+
+## RBAC Permissions
+
+The daemon requires a ServiceAccount with the following permissions:
+
+```yaml
+rules:
+- apiGroups: [""]
+  resources: ["services"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: ["networking.k8s.io", "extensions"]
+  resources: ["ingresses"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: ["gateway.networking.k8s.io"]
+  resources: ["httproutes"]
+  verbs: ["get", "list", "watch"]
+```
 
