@@ -17,11 +17,12 @@ type DaemonConfig struct {
 	PiholePodName string
 	IngressIp     string
 	SearchDomain  string
+	Gateway       string
 }
 
 // Assumes that this is running in the same pod as the pihole.
 // Uses the pod's own hostname to find the pod's name.
-func NewDaemonConfigInCluster(ingressIp string, searchDomain string) (*DaemonConfig, error) {
+func NewDaemonConfigInCluster(ingressIp string, searchDomain string, gateway string) (*DaemonConfig, error) {
 	if _, err := os.Stat("/var/run/secrets/kubernetes.io/serviceaccount/token"); os.IsNotExist(err) {
 		return nil, errors.New("cannot find service account token. Maybe it hasn't been attached?")
 	}
@@ -41,11 +42,11 @@ func NewDaemonConfigInCluster(ingressIp string, searchDomain string) (*DaemonCon
 		return nil, err
 	}
 
-	daemonConfig := DaemonConfig{config, clientset, hostname, ingressIp, searchDomain}
+	daemonConfig := DaemonConfig{config, clientset, hostname, ingressIp, searchDomain, gateway}
 	return &daemonConfig, nil
 }
 
-func NewDaemonConfig(ingressIp, searchDomain, clusterIp, bearerToken, piholePodName string) (*DaemonConfig, error) {
+func NewDaemonConfig(ingressIp, searchDomain, clusterIp, bearerToken, piholePodName, gateway string) (*DaemonConfig, error) {
 	if ingressIp == "" {
 		return nil, errors.New("ingress IP must be provided")
 	}
@@ -76,6 +77,6 @@ func NewDaemonConfig(ingressIp, searchDomain, clusterIp, bearerToken, piholePodN
 		return nil, err
 	}
 
-	daemonConfig := DaemonConfig{config, clientset, piholePodName, ingressIp, searchDomain}
+	daemonConfig := DaemonConfig{config, clientset, piholePodName, ingressIp, searchDomain, gateway}
 	return &daemonConfig, nil
 }

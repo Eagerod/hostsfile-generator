@@ -7,14 +7,13 @@ import (
 	"strconv"
 	"syscall"
 	"time"
-)
 
-import (
+	schema "k8s.io/apimachinery/pkg/runtime/schema"
+	dynamic "k8s.io/client-go/dynamic"
+	dynamicinformer "k8s.io/client-go/dynamic/dynamicinformer"
 	"k8s.io/client-go/informers"
 	"k8s.io/client-go/tools/cache"
-)
 
-import (
 	"github.com/Eagerod/hostsfile-generator/pkg/hostsfile"
 	"github.com/Eagerod/hostsfile-generator/pkg/interrupt"
 )
@@ -79,6 +78,11 @@ func (hfd *HostsFileDaemon) Run() {
 	}
 	go hfd.Monitor(&DaemonIngressMonitor{hfd.config.IngressIp, hfd.config.SearchDomain})
 	go hfd.Monitor(&DaemonServiceMonitor{hfd.config.SearchDomain})
+
+	if hfd.supportsHTTPRoutes() {
+		go hfd.MonitorHTTPRoute()
+	}
+
 	go hfd.updateAfterInterval(time.Second * 60)
 
 	interrupt.WaitForAnySignal(syscall.SIGINT, syscall.SIGTERM)
@@ -90,6 +94,43 @@ func (hfd *HostsFileDaemon) Monitor(drm DaemonResourceMonitor) {
 	hfd.MonitorInformer(drm, drm.Informer(informerFactory), func(stop <-chan struct{}) {
 		informerFactory.Start(stop)
 		informerFactory.WaitForCacheSync(stop)
+	})
+}
+
+func (hfd *HostsFileDaemon) supportsHTTPRoutes() bool {
+	apiResourceList, err := hfd.config.KubernetesClientSet.Discovery().ServerResourcesForGroupVersion("gateway.networking.k8s.io/v1")
+	if err != nil || apiResourceList == nil {
+		return false
+	}
+
+	for _, resource := range apiResourceList.APIResources {
+		if resource.Name == "httproutes" {
+			return true
+		}
+	}
+	return false
+}
+
+func (hfd *HostsFileDaemon) MonitorHTTPRoute() {
+	dynamicClient, err := dynamic.NewForConfig(hfd.config.RestConfig)
+	if err != nil {
+		log.Printf("Failed to create dynamic client for HTTPRoutes: %v\n", err)
+		return
+	}
+
+	gvr := schema.GroupVersionResource{
+		Group:    "gateway.networking.k8s.io",
+		Version:  "v1",
+		Resource: "httproutes",
+	}
+
+	dynFactory := dynamicinformer.NewDynamicSharedInformerFactory(dynamicClient, time.Minute)
+	informer := dynFactory.ForResource(gvr).Informer()
+
+	dhrm := NewDaemonHTTPRouteMonitor(hfd.config.IngressIp, hfd.config.SearchDomain, hfd.config.Gateway)
+	hfd.MonitorInformer(dhrm, informer, func(stop <-chan struct{}) {
+		dynFactory.Start(stop)
+		dynFactory.WaitForCacheSync(stop)
 	})
 }
 
