@@ -1,6 +1,7 @@
 package daemon
 
 import (
+	"bytes"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -33,6 +34,26 @@ func validTestHTTPRoute() *unstructured.Unstructured {
 			},
 		},
 	}
+}
+
+func TestDaemonConfigGatewayAndIngressIpAreSeparate(t *testing.T) {
+	// When both flags are set, HTTPRoute entries carry the gateway IP while
+	// Ingress entries carry the ingress IP.
+	restore := captureLogOutput(&bytes.Buffer{})
+	defer restore()
+
+	dc, err := NewDaemonConfig("10.0.0.1", "10.0.0.2", "internal.aleemhaji.com", "1.2.3.4", "token", "pihole", "")
+	assert.NoError(t, err)
+	assert.Equal(t, "10.0.0.1", dc.IngressIp)
+	assert.Equal(t, "10.0.0.2", dc.GatewayIp)
+
+	drm := NewDaemonHTTPRouteMonitor(dc.GatewayIp, "internal.aleemhaji.com", "")
+	httpEntry := drm.GetResourceHostsEntry(validTestHTTPRoute())
+	assert.Contains(t, (&httpEntry).String(), "10.0.0.2")
+
+	im := &DaemonIngressMonitor{dc.IngressIp, "internal.aleemhaji.com"}
+	ingressEntry := im.GetResourceHostsEntry(validTestIngress())
+	assert.Contains(t, (&ingressEntry).String(), "10.0.0.1")
 }
 
 func TestDaemonHTTPRouteMonitorName(t *testing.T) {

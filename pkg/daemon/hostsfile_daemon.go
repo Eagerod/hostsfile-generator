@@ -127,7 +127,7 @@ func (hfd *HostsFileDaemon) MonitorHTTPRoute() {
 	dynFactory := dynamicinformer.NewDynamicSharedInformerFactory(dynamicClient, time.Minute)
 	informer := dynFactory.ForResource(gvr).Informer()
 
-	dhrm := NewDaemonHTTPRouteMonitor(hfd.config.IngressIp, hfd.config.SearchDomain, hfd.config.Gateway)
+	dhrm := NewDaemonHTTPRouteMonitor(hfd.config.GatewayIp, hfd.config.SearchDomain, hfd.config.Gateway)
 	hfd.MonitorInformer(dhrm, informer, func(stop <-chan struct{}) {
 		dynFactory.Start(stop)
 		dynFactory.WaitForCacheSync(stop)

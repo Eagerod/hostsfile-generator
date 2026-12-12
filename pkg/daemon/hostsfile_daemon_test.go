@@ -11,7 +11,7 @@ import (
 )
 
 func TestInformerAddFunc(t *testing.T) {
-	dc, err := NewDaemonConfig("1", "2", "3", "4", "5", "")
+	dc, err := NewDaemonConfig("1", "", "2", "3", "4", "5", "")
 	assert.Nil(t, err)
 
 	hfd := NewHostsFileDaemon(*dc)
@@ -25,7 +25,7 @@ func TestInformerAddFunc(t *testing.T) {
 }
 
 func TestInformerAddFuncWrongType(t *testing.T) {
-	dc, err := NewDaemonConfig("1", "2", "3", "4", "5", "")
+	dc, err := NewDaemonConfig("1", "", "2", "3", "4", "5", "")
 	assert.Nil(t, err)
 
 	hfd := NewHostsFileDaemon(*dc)
@@ -39,7 +39,7 @@ func TestInformerAddFuncWrongType(t *testing.T) {
 }
 
 func TestInformerDeleteFunc(t *testing.T) {
-	dc, err := NewDaemonConfig("1", "2", "3", "4", "5", "")
+	dc, err := NewDaemonConfig("1", "", "2", "3", "4", "5", "")
 	assert.Nil(t, err)
 
 	hfd := NewHostsFileDaemon(*dc)
@@ -59,7 +59,7 @@ func TestInformerDeleteFunc(t *testing.T) {
 }
 
 func TestInformerDeleteFuncWrongType(t *testing.T) {
-	dc, err := NewDaemonConfig("1", "2", "3", "4", "5", "")
+	dc, err := NewDaemonConfig("1", "", "2", "3", "4", "5", "")
 	assert.Nil(t, err)
 
 	hfd := NewHostsFileDaemon(*dc)
@@ -80,7 +80,7 @@ func TestInformerDeleteFuncWrongType(t *testing.T) {
 }
 
 func TestInformerUpdateFunc(t *testing.T) {
-	dc, err := NewDaemonConfig("1", "2", "3", "4", "5", "")
+	dc, err := NewDaemonConfig("1", "", "2", "3", "4", "5", "")
 	assert.Nil(t, err)
 
 	hfd := NewHostsFileDaemon(*dc)
@@ -107,7 +107,7 @@ func TestInformerUpdateFunc(t *testing.T) {
 }
 
 func TestInformerUpdateFuncWrongType(t *testing.T) {
-	dc, err := NewDaemonConfig("1", "2", "3", "4", "5", "")
+	dc, err := NewDaemonConfig("1", "", "2", "3", "4", "5", "")
 	assert.Nil(t, err)
 
 	hfd := NewHostsFileDaemon(*dc)
@@ -128,7 +128,7 @@ func TestInformerUpdateFuncWrongType(t *testing.T) {
 }
 
 func TestInformerUpdateFuncInvalidated(t *testing.T) {
-	dc, err := NewDaemonConfig("1", "2", "3", "4", "5", "")
+	dc, err := NewDaemonConfig("1", "", "2", "3", "4", "5", "")
 	assert.Nil(t, err)
 
 	hfd := NewHostsFileDaemon(*dc)

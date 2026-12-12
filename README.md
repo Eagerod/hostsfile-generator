@@ -6,15 +6,16 @@ The application runs continuously and monitors Kubernetes Services, Ingresses, a
 
 - **Services**: Syncs service names to their cluster IP (if matching search domain).
 - **Ingresses**: Syncs ingress hosts to the provided `--ingress-ip`. Supports `networking.k8s.io/v1` and `extensions/v1beta1`.
-- **HTTPRoutes**: Syncs Gateway API `HTTPRoute` hostnames to the provided `--ingress-ip`.
+- **HTTPRoutes**: Syncs Gateway API `HTTPRoute` hostnames to `--gateway-ip` (falling back to `--ingress-ip`).
 
 ## Usage:
 
-    hostsfile-daemon --ingress-ip 192.168.200.128 --search-domain internal.aleemhaji.com [--gateway my-gateway]
+    hostsfile-daemon --ingress-ip 192.168.200.128 [--gateway-ip 192.168.200.200] --search-domain internal.aleemhaji.com [--gateway my-gateway]
 
 ### Flags
 
-- `--ingress-ip`: (Required) IP address of the NGINX Ingress Controller or Gateway.
+- `--ingress-ip`: IP address of the NGINX Ingress Controller. At least one of `--ingress-ip` / `--gateway-ip` is required.
+- `--gateway-ip`: (Optional) IP address of the Gateway frontend, used for `HTTPRoute` entries. When empty, falls back to `--ingress-ip` (with a startup warning).
 - `--search-domain`: (Required) Search domain to append to bare hostnames.
 - `--gateway`: (Optional) If provided, only `HTTPRoute` resources referencing this Gateway (format: `name` or `namespace/name`) will be processed.
 
