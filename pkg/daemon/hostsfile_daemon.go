@@ -71,12 +71,9 @@ func (hfd *HostsFileDaemon) Run() {
 
 	go hfd.performUpdates()
 
-	// If the server is running a newer version of k8s, don't monitor
-	//   deprecated resources.
-	if serverMajor == 1 && serverMinor < 22 {
-		go hfd.Monitor(&DaemonBetaIngressMonitor{hfd.config.IngressIp, hfd.config.SearchDomain})
+	for _, monitor := range hfd.IngressMonitors(serverMajor, serverMinor) {
+		go hfd.Monitor(monitor)
 	}
-	go hfd.Monitor(&DaemonIngressMonitor{hfd.config.IngressIp, hfd.config.SearchDomain})
 	go hfd.Monitor(&DaemonServiceMonitor{hfd.config.SearchDomain})
 
 	if hfd.supportsHTTPRoutes() {
@@ -86,6 +83,27 @@ func (hfd *HostsFileDaemon) Run() {
 	go hfd.updateAfterInterval(time.Second * 60)
 
 	interrupt.WaitForAnySignal(syscall.SIGINT, syscall.SIGTERM)
+}
+
+// IngressMonitors returns the Ingress monitors to run for this configuration.
+// There are none when --ingress-ip is empty: without an Ingress frontend IP,
+// every Ingress rule would produce a hosts entry with an empty IP, so Ingress
+// monitoring is disabled and only Gateway-derived entries are published.
+func (hfd *HostsFileDaemon) IngressMonitors(serverMajor, serverMinor int) []DaemonResourceMonitor {
+	if hfd.config.IngressIp == "" {
+		return nil
+	}
+
+	monitors := []DaemonResourceMonitor{
+		&DaemonIngressMonitor{hfd.config.IngressIp, hfd.config.SearchDomain},
+	}
+
+	// If the server is running a newer version of k8s, don't monitor
+	//   deprecated resources.
+	if serverMajor == 1 && serverMinor < 22 {
+		monitors = append(monitors, &DaemonBetaIngressMonitor{hfd.config.IngressIp, hfd.config.SearchDomain})
+	}
+	return monitors
 }
 
 func (hfd *HostsFileDaemon) Monitor(drm DaemonResourceMonitor) {
