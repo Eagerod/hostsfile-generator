@@ -2,6 +2,7 @@ package daemon
 
 import (
 	"errors"
+	"log"
 	"os"
 
 	"k8s.io/apimachinery/pkg/runtime/schema"
@@ -16,12 +17,28 @@ type DaemonConfig struct {
 
 	PiholePodName string
 	IngressIp     string
+	GatewayIp     string
 	SearchDomain  string
+	Gateway       string
+}
+
+// resolveGatewayIp returns the IP Gateway-derived entries (HTTPRoutes) should
+// use. When --gateway-ip is empty, it intentionally falls back to --ingress-ip,
+// with a warning so the divergence between ingress and gateway entries is not
+// silent.
+func resolveGatewayIp(ingressIp, gatewayIp string) string {
+	if gatewayIp != "" {
+		return gatewayIp
+	}
+	if ingressIp != "" {
+		log.Printf("WARNING: --gateway-ip is empty; falling back to --ingress-ip for Gateway API HTTPRoute entries. Set --gateway-ip when the Gateway frontend has its own load balancer.")
+	}
+	return ingressIp
 }
 
 // Assumes that this is running in the same pod as the pihole.
 // Uses the pod's own hostname to find the pod's name.
-func NewDaemonConfigInCluster(ingressIp string, searchDomain string) (*DaemonConfig, error) {
+func NewDaemonConfigInCluster(ingressIp string, gatewayIp string, searchDomain string, gateway string) (*DaemonConfig, error) {
 	if _, err := os.Stat("/var/run/secrets/kubernetes.io/serviceaccount/token"); os.IsNotExist(err) {
 		return nil, errors.New("cannot find service account token. Maybe it hasn't been attached?")
 	}
@@ -41,13 +58,13 @@ func NewDaemonConfigInCluster(ingressIp string, searchDomain string) (*DaemonCon
 		return nil, err
 	}
 
-	daemonConfig := DaemonConfig{config, clientset, hostname, ingressIp, searchDomain}
+	daemonConfig := DaemonConfig{config, clientset, hostname, ingressIp, resolveGatewayIp(ingressIp, gatewayIp), searchDomain, gateway}
 	return &daemonConfig, nil
 }
 
-func NewDaemonConfig(ingressIp, searchDomain, clusterIp, bearerToken, piholePodName string) (*DaemonConfig, error) {
-	if ingressIp == "" {
-		return nil, errors.New("ingress IP must be provided")
+func NewDaemonConfig(ingressIp, gatewayIp, searchDomain, clusterIp, bearerToken, piholePodName, gateway string) (*DaemonConfig, error) {
+	if ingressIp == "" && gatewayIp == "" {
+		return nil, errors.New("at least one of --ingress-ip or --gateway-ip must be provided")
 	}
 
 	if clusterIp == "" {
@@ -76,6 +93,6 @@ func NewDaemonConfig(ingressIp, searchDomain, clusterIp, bearerToken, piholePodN
 		return nil, err
 	}
 
-	daemonConfig := DaemonConfig{config, clientset, piholePodName, ingressIp, searchDomain}
+	daemonConfig := DaemonConfig{config, clientset, piholePodName, ingressIp, resolveGatewayIp(ingressIp, gatewayIp), searchDomain, gateway}
 	return &daemonConfig, nil
 }
