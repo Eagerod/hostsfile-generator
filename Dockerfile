@@ -14,7 +14,7 @@ RUN make
 RUN make test
 
 
-FROM debian:10 AS app
+FROM debian:12-slim AS app
 
 COPY --from=build /usr/src/app/build/* /usr/sbin/hostsfile-daemon
 
