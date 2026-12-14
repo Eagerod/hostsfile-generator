@@ -57,14 +57,6 @@ test: $(SRC)
 		$(GO) test -v $(PACKAGE_PATHS) -run $$T; \
 	fi
 
-.PHONY: system-test
-system-test: $(BIN_NAME)
-	@if [ -z $$T ]; then \
-		$(GO) test -v main_test.go; \
-	else \
-		$(GO) test -v main_test.go -run $$T; \
-	fi
-
 .PHONY: test-cover
 test-cover: $(SRC)
 	$(GO) test -v --coverprofile=coverage.out $(PACKAGE_PATHS)
